@@ -24,18 +24,18 @@ const client = new Client(
     capabilities: {},
   }
 );
-console.log('ss');
 await client.connect(transport);
-console.log('ss2');
 /**
  * Appel du tool MCP
  */
 const result = await client.callTool({
-  name: "add",
+  name: "additionner",
   arguments: {
     a: 10,
     b: 32,
   },
 });
 
-console.log("📦 Résultat MCP :", result);
+console.log("📦 Résultat MCP :", JSON.stringify(result));
+
+await client.close();

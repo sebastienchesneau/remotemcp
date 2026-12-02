@@ -47,7 +47,6 @@ function getServer() {
     "ping",
     {
       description: "function that allow to ping",
-      argsSchema: {}
     },
     async () => ({
       content: [{ type: "text", text: "pong" }],
@@ -59,10 +58,8 @@ function getServer() {
 
 app.post("/mcp", async (req, res) => {
   try {
-    console.log("POUET");
     const server = getServer();
     const transport = new StreamableHTTPServerTransport({sessionIdGenerator: undefined});
-    console.log("POUET 2", req);
     res.on('close', () => {
       console.log('Request Closed');
       transport.close()
@@ -72,7 +69,6 @@ app.post("/mcp", async (req, res) => {
 
     await server.connect(transport);
     await transport.handleRequest(req, res, req.body)
-    console.log("POUET 3");
   }
   catch(error) {
     console.error('Error handling MCP request', error);
@@ -113,5 +109,5 @@ app.post("/mcp", async (req, res) => {
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
-  console.log("✅ MCP Server prêt sur http://localhost:3000/mcp");
+  console.log(`✅ MCP Server prêt sur http://localhost:${PORT}/mcp`);
 });
