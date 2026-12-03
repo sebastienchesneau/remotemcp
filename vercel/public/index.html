@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat MCP</title>
+<style>
+  body { font: 16px system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+  #log { border: 1px solid #ccc; border-radius: 8px; padding: 1rem; height: 60vh; overflow-y: auto; }
+  .msg { margin: .5rem 0; padding: .5rem .75rem; border-radius: 8px; white-space: pre-wrap; }
+  .user { background: #e8f0fe; text-align: right; }
+  .assistant { background: #f1f3f4; }
+  .tool { font: 13px monospace; color: #555; }
+  .error { background: #fde8e8; }
+  form { display: flex; gap: .5rem; margin-top: 1rem; }
+  input { flex: 1; padding: .6rem; font-size: 1rem; }
+</style>
+</head>
+<body>
+<h1>Chat MCP</h1>
+<div id="log"></div>
+<form id="form">
+  <input id="input" placeholder="Ex : combien font 123 + 456 ?" autocomplete="off" autofocus>
+  <button>Envoyer</button>
+</form>
+<script>
+const log = document.getElementById("log");
+const input = document.getElementById("input");
+let messages = [];
+
+function add(cls, text) {
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  d.textContent = text;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+  return d;
+}
+
+document.getElementById("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = "";
+  add("user", text);
+  messages.push({ role: "user", content: text });
+  const wait = add("assistant", "…");
+  try {
+    const r = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages }),
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error);
+    wait.remove();
+    for (const c of data.toolCalls) add("tool", `⚙️ ${c.name}(${JSON.stringify(c.input)})`);
+    add("assistant", data.text);
+    messages = data.messages;
+  } catch (err) {
+    wait.remove();
+    messages.pop();
+    add("error", "Erreur : " + err.message);
+  }
+});
+</script>
+</body>
+</html>

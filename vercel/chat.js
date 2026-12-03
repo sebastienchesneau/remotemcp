@@ -1,15 +1,9 @@
 import readline from "node:readline/promises";
-import { generateText, isStepCount } from "ai";
-import { anthropic } from "@ai-sdk/anthropic";
+import { streamText, isStepCount } from "ai";
+import { model } from "./model.js";
 import { createMCPClient } from "@ai-sdk/mcp";
 
 const MCP_URL = process.env.MCP_URL || "http://localhost:3000/mcp";
-const MODEL = process.env.MODEL || "claude-sonnet-5-5";
-
-if (!process.env.ANTHROPIC_API_KEY) {
-  console.error("ANTHROPIC_API_KEY manquante (export ANTHROPIC_API_KEY=...)");
-  process.exit(1);
-}
 
 // Client MCP (Streamable HTTP) -> les tools du serveur deviennent des tools du SDK Vercel
 const mcpClient = await createMCPClient({
@@ -30,21 +24,23 @@ try {
     messages.push({ role: "user", content: input });
 
     // Boucle agentique : le modèle appelle les tools MCP jusqu'à avoir sa réponse finale
-    const result = await generateText({
-      model: anthropic(MODEL),
+    const result = streamText({
+      model,
       system: "Tu es un assistant. Utilise les tools disponibles pour toute addition.",
       messages,
       tools,
       stopWhen: isStepCount(10), // défaut = 1 seul step : sans ça, pas de réponse finale après le tool
+      onStepFinish: ({ toolCalls }) => {
+        for (const c of toolCalls) console.log(`\n  ⚙️  ${c.toolName}(${JSON.stringify(c.input)})`);
+      },
     });
 
-    for (const step of result.steps)
-      for (const c of step.toolCalls) console.log(`  ⚙️  ${c.toolName}(${JSON.stringify(c.input)})`);
-
-    console.log(`Assistant > ${result.text}\n`);
+    process.stdout.write("Assistant > ");
+    for await (const chunk of result.textStream) process.stdout.write(chunk);
+    process.stdout.write("\n\n");
 
     // Ajoute les messages de l'assistant et des tools de TOUS les steps à l'historique
-    messages.push(...result.responseMessages);
+    messages.push(...(await result.responseMessages));
   }
 } finally {
   rl.close();

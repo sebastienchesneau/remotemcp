@@ -1,0 +1,16 @@
+{
+  "name": "client-langgraph",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "chat": "node --env-file=../.env --import tsx chat.ts"
+  },
+  "dependencies": {
+    "@langchain/langgraph": "^1.7.7",
+    "@langchain/mcp-adapters": "^2.0.3",
+    "@langchain/openai": "^1.8.6",
+    "langchain": "^1.6.9",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
